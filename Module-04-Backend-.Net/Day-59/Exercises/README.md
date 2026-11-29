@@ -225,4 +225,26 @@ The capstone and exercises are maintained separately so that each can be committ
 
 ## Conclusion
 
-This lesson demonstrates how middleware components work together to process HTTP requests, how middleware order affects application behavior, how to handle request-scoped dependencies correctly, and how MVC action filters provide access to controller-specific execution details.ye
+This lesson demonstrates how middleware components work together to process HTTP requests, how middleware order affects application behavior, how to handle request-scoped dependencies correctly, and how MVC action filters provide access to controller-specific execution details.
+
+## Runtime Experiment Results
+
+### 1. Scoped Service Injection
+
+- **Incorrect approach:** Injecting `RequestStamp` into conventional middleware's constructor caused application startup to fail.
+- Error: `Cannot resolve scoped service 'RequestStamp' from root provider.`
+- **Correct approach:** Injecting `RequestStamp` into `InvokeAsync` worked successfully.
+- Two separate HTTP requests returned different request-stamp GUIDs, confirming separate scoped instances.
+
+### 2. Authentication Middleware Ordering
+
+| Experiment | HTTP Status | Authenticated Before Authorization |
+|---|---:|---|
+| Correct order | 200 | True |
+| Incorrect order | 200 | False |
+
+The protected endpoint succeeded in both cases because authorization could authenticate the request while evaluating its policy. However, middleware placed before authentication observed an unauthenticated user.
+
+### Conclusion
+
+These experiments demonstrate why scoped dependencies should be injected into middleware's `InvokeAsync` method and why authentication middleware should run before middleware that needs to inspect the authenticated user.
