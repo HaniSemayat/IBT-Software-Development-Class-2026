@@ -1,0 +1,107 @@
+﻿{
+    "info":  {
+                 "name":  "Addis Eats API - Day 60",
+                 "description":  "Day 60 API documentation and endpoint verification collection. Set the API running at http://localhost:5287 before sending requests.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "baseUrl",
+                         "value":  "http://localhost:5287"
+                     },
+                     {
+                         "key":  "restaurantId",
+                         "value":  "1"
+                     },
+                     {
+                         "key":  "orderId",
+                         "value":  "1"
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "Restaurants",
+                     "item":  [
+                                  {
+                                      "name":  "List restaurants",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/api/v1/restaurants"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "Get restaurant",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/api/v1/restaurants/{{restaurantId}}"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "Get restaurant menu",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/api/v1/restaurants/{{restaurantId}}/menu"
+                                                  }
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Orders",
+                     "item":  [
+                                  {
+                                      "name":  "Get order",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/api/v1/orders/{{orderId}}"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "Create order",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\r\n    \"restaurantId\":  1,\r\n    \"area\":  \"Bole\",\r\n    \"phone\":  \"0911000000\",\r\n    \"items\":  [\r\n                  {\r\n                      \"menuItemId\":  1,\r\n                      \"qty\":  2\r\n                  }\r\n              ],\r\n    \"notes\":  \"Leave at reception.\",\r\n    \"isScheduled\":  false,\r\n    \"scheduledFor\":  null\r\n}"
+                                                               },
+                                                      "url":  "{{baseUrl}}/api/v1/orders"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "Update order status",
+                                      "request":  {
+                                                      "method":  "PATCH",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"status\": \"Preparing\"\n}"
+                                                               },
+                                                      "url":  "{{baseUrl}}/api/v1/orders/{{orderId}}/status"
+                                                  }
+                                  }
+                              ]
+                 }
+             ]
+}
