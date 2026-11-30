@@ -60,7 +60,23 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    {
+        Title = "Addis Eats API",
+        Version = "v1",
+        Description = "Ordering and delivery for restaurants in Addis Ababa."
+    });
+
+    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+
+    if (File.Exists(xmlPath))
+    {
+        options.IncludeXmlComments(xmlPath);
+    }
+});
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -146,4 +162,5 @@ app.Map("/admin", admin =>
 app.MapControllers();
 
 app.Run();
+
 

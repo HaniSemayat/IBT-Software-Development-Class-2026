@@ -19,7 +19,6 @@ public sealed class CorrelationIdMiddleware
     {
         var incomingId = context.Request.Headers[HeaderName].FirstOrDefault();
 
-        // Accept only short, safe identifiers supplied by the caller.
         var isValid = !string.IsNullOrWhiteSpace(incomingId)
             && incomingId.Length <= 128
             && incomingId.All(c =>
@@ -35,7 +34,8 @@ public sealed class CorrelationIdMiddleware
         using (_logger.BeginScope(
             new Dictionary<string, object>
             {
-                ["CorrelationId"] = correlationId
+                ["CorrelationId"] = correlationId,
+                ["Path"] = context.Request.Path.Value ?? "/"
             }))
         {
             await _next(context);

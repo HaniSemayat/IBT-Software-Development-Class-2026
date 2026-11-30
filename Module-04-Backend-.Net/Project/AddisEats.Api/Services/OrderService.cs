@@ -10,13 +10,16 @@ public class OrderService : IOrderService
 {
     private readonly IRestaurantService _restaurants;
     private readonly IMenuService _menu;
+    private readonly ILogger<OrderService> _logger;
 
     public OrderService(
         IRestaurantService restaurants,
-        IMenuService menu)
+        IMenuService menu,
+        ILogger<OrderService> logger)
     {
         _restaurants = restaurants;
         _menu = menu;
+        _logger = logger;
     }
 
     public Result<Order> GetById(int id)
@@ -36,28 +39,35 @@ public class OrderService : IOrderService
 
     public Result<Order> Place(CreateOrderRequest request)
     {
-        // Business rule 1: the restaurant must exist.
         var restaurantResult = _restaurants.GetById(request.RestaurantId);
 
         if (!restaurantResult.IsSuccess)
         {
             var error = restaurantResult.Error!;
+
+            _logger.LogInformation(
+                "Order rejected because restaurant {RestaurantId} was not found. ErrorCode: {ErrorCode}",
+                request.RestaurantId,
+                error.Code);
+
             return Result<Order>.Fail(
                 error.Code, error.Message, error.Status);
         }
 
         var restaurant = restaurantResult.Value!;
 
-        // Business rule 2: an existing restaurant may be closed.
         if (!restaurant.IsOpen)
         {
+            _logger.LogInformation(
+                "Order rejected because restaurant {RestaurantId} is closed.",
+                restaurant.Id);
+
             return Result<Order>.Fail(
                 "RESTAURANT_CLOSED",
                 "This restaurant is currently closed and cannot accept orders.",
                 409);
         }
 
-        // Business rule 3: maximum five open orders per phone number.
         var openStatuses = new[]
         {
             OrderStatus.Placed,
@@ -71,6 +81,10 @@ public class OrderService : IOrderService
 
         if (openOrderCount >= 5)
         {
+            _logger.LogInformation(
+                "Order rejected because the open-order limit was reached for restaurant {RestaurantId}.",
+                restaurant.Id);
+
             return Result<Order>.Fail(
                 "TOO_MANY_OPEN_ORDERS",
                 "This phone number already has five open orders.",
@@ -87,22 +101,30 @@ public class OrderService : IOrderService
             if (!menuResult.IsSuccess)
             {
                 var error = menuResult.Error!;
+
+                _logger.LogInformation(
+                    "Order rejected because menu item {MenuItemId} was not found.",
+                    requestedLine.MenuItemId);
+
                 return Result<Order>.Fail(
                     error.Code, error.Message, error.Status);
             }
 
             var menuItem = menuResult.Value!;
 
-            // Business rule 4: an item must belong to this restaurant.
             if (menuItem.RestaurantId != restaurant.Id)
             {
+                _logger.LogInformation(
+                    "Order rejected because menu item {MenuItemId} does not belong to restaurant {RestaurantId}.",
+                    menuItem.Id,
+                    restaurant.Id);
+
                 return Result<Order>.Fail(
                     "MENU_ITEM_NOT_IN_RESTAURANT",
                     $"Menu item {menuItem.Id} does not belong to restaurant {restaurant.Id}.",
                     422);
             }
 
-            // Validate server-owned prices before calculating money.
             EnsureValidServerPrice(menuItem);
 
             var lineTotal = menuItem.PriceEtb * requestedLine.Qty;
@@ -118,7 +140,6 @@ public class OrderService : IOrderService
 
         EnsureValidServerPrice(restaurant);
 
-        // All monetary values are calculated from server-owned data.
         var deliveryFee = restaurant.DeliveryFeeEtb;
         var total = subtotal + deliveryFee;
 
@@ -143,6 +164,12 @@ public class OrderService : IOrderService
 
         OrderStore.Orders.Add(order);
 
+        _logger.LogInformation(
+            "Order {OrderId} placed for {TotalEtb} ETB in {Area}.",
+            order.Id,
+            order.TotalEtb,
+            order.Area);
+
         return Result<Order>.Ok(order);
     }
 
@@ -153,6 +180,7 @@ public class OrderService : IOrderService
         if (!result.IsSuccess)
         {
             var error = result.Error!;
+
             return Result<Order>.Fail(
                 error.Code, error.Message, error.Status);
         }
@@ -162,6 +190,10 @@ public class OrderService : IOrderService
         if (order.Status == OrderStatus.Delivered
             && status == OrderStatus.Cancelled)
         {
+            _logger.LogInformation(
+                "Order status update rejected for order {OrderId} because it was already delivered.",
+                order.Id);
+
             return Result<Order>.Fail(
                 "ORDER_ALREADY_DELIVERED",
                 "A delivered order cannot be cancelled.",
@@ -169,6 +201,11 @@ public class OrderService : IOrderService
         }
 
         order.Status = status;
+
+        _logger.LogInformation(
+            "Order {OrderId} status changed to {OrderStatus}.",
+            order.Id,
+            order.Status);
 
         return Result<Order>.Ok(order);
     }
@@ -185,8 +222,6 @@ public class OrderService : IOrderService
 
         if (!valid)
         {
-            // Invalid server-owned pricing is a server integrity problem,
-            // not a validation error that should be blamed on the customer.
             throw new InvalidOperationException(
                 "Server-owned pricing data failed validation.");
         }
