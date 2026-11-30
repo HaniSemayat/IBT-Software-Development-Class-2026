@@ -1,4 +1,6 @@
-﻿@host = http://localhost:5059
+@host = http://localhost:5059
+@accessToken = paste-access-token-here
+@refreshToken = paste-refresh-token-here
 
 ### RESTAURANTS
 
@@ -27,6 +29,7 @@ GET {{host}}/api/v1/restaurants?maxFeeEtb=-10
 
 ### Create a valid multi-item order
 POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -42,6 +45,7 @@ Content-Type: application/json
 
 ### Invalid phone - validation failure
 POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -55,6 +59,7 @@ Content-Type: application/json
 
 ### Missing scheduled time - IValidatableObject failure
 POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -69,6 +74,7 @@ Content-Type: application/json
 
 ### Invalid item quantity
 POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -82,6 +88,7 @@ Content-Type: application/json
 
 ### Restaurant not found - Result failure
 POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -95,6 +102,7 @@ Content-Type: application/json
 
 ### Restaurant 12 is closed - Result failure
 POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -108,6 +116,7 @@ Content-Type: application/json
 
 ### Menu item 7 belongs to restaurant 2, not restaurant 1
 POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -121,6 +130,7 @@ Content-Type: application/json
 
 ### Client tries to submit a total of 1 ETB - must be rejected
 POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -135,9 +145,11 @@ Content-Type: application/json
 
 ### Retrieve an order
 GET {{host}}/api/v1/orders/1
+Authorization: Bearer {{accessToken}}
 
 ### Update order status
 PATCH {{host}}/api/v1/orders/1/status
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -146,6 +158,7 @@ Content-Type: application/json
 
 ### Invalid order status
 PATCH {{host}}/api/v1/orders/1/status
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -156,15 +169,99 @@ Content-Type: application/json
 
 ### 402 Payment declined
 GET {{host}}/api/v1/dev/errors/payment
+Authorization: Bearer {{accessToken}}
 
 ### 503 External service unavailable
 GET {{host}}/api/v1/dev/errors/gateway
+Authorization: Bearer {{accessToken}}
 
 ### 500 Unexpected exception - no stack trace should be returned
 GET {{host}}/api/v1/dev/errors/unexpected
+Authorization: Bearer {{accessToken}}
 
 ### 400 Argument exception
 GET {{host}}/api/v1/dev/errors/argument
+Authorization: Bearer {{accessToken}}
 
 ### 403 Forbidden exception
 GET {{host}}/api/v1/dev/errors/forbidden
+Authorization: Bearer {{accessToken}}
+
+
+### AUTHENTICATION
+
+### Register a new customer
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Test Customer",
+  "phoneNumber": "0911234570",
+  "password": "TestCustomer@123"
+}
+
+### Login as seeded customer
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "phoneNumber": "0911234567",
+  "password": "Customer@123"
+}
+
+### Refresh token - copy the new pair into the variables above
+POST {{host}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Logout - revokes the supplied refresh token
+POST {{host}}/api/v1/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Invalid login - generic failure message
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "phoneNumber": "0911234567",
+  "password": "WrongPassword"
+}
+
+### Unauthorized order request - remove the Authorization header to verify 401
+GET {{host}}/api/v1/orders/1
+Authorization: Bearer {{accessToken}}
+
+### DAY 61 EXPLICIT UNAUTHORIZED TEST
+# Expected: 401 Unauthorized because no bearer token is supplied.
+GET {{host}}/api/v1/orders/1
+Accept: application/json
+
+### DAY 61 PROTECTED ORDER TEST
+# First log in and copy the accessToken into @accessToken above.
+GET {{host}}/api/v1/orders/1
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### DAY 61 REFRESH TOKEN TEST
+# Copy a refreshToken from the login response into @refreshToken above.
+POST {{host}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### DAY 61 LOGOUT TEST
+POST {{host}}/api/v1/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}

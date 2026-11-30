@@ -1,12 +1,72 @@
-﻿using AddisEats.Api.Errors;
+using AddisEats.Api.Errors;
 using AddisEats.Api.Filters;
 using AddisEats.Api.Middleware;
+using AddisEats.Api.Models;
+using AddisEats.Api.Models.Auth;
 using AddisEats.Api.Services;
+using AddisEats.Api.Services.Auth;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddOptions<JwtOptions>()
+    .BindConfiguration(JwtOptions.SectionName)
+    .Validate(options =>
+        !string.IsNullOrWhiteSpace(options.Issuer) &&
+        !string.IsNullOrWhiteSpace(options.Audience) &&
+        Encoding.UTF8.GetByteCount(options.SigningKey) >= 32 &&
+        options.AccessTokenMinutes > 0 &&
+        options.RefreshTokenDays > 0 &&
+        options.ClockSkewSeconds >= 0,
+        "JWT configuration is incomplete or invalid.")
+    .ValidateOnStart();
+
+// Password hashing and the in-memory authentication service.
+builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddSingleton<AuthService>();
+
+// JWT authentication and authorization.
+var jwtOptions = builder.Configuration
+    .GetSection(JwtOptions.SectionName)
+    .Get<JwtOptions>() ?? new JwtOptions();
+
+var signingKey = new SymmetricSecurityKey(
+    Encoding.UTF8.GetBytes(jwtOptions.SigningKey));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(jwtOptions.ClockSkewSeconds),
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = signingKey,
+
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 // MVC controllers and the global audit action filter.
 builder.Services.AddScoped<AuditActionFilter>();
@@ -27,7 +87,6 @@ builder.Services
         options.JsonSerializerOptions.Converters.Add(
             new JsonStringEnumConverter());
 
-        // Reject unknown JSON properties such as a client-supplied totalEtb.
         options.JsonSerializerOptions.UnmappedMemberHandling =
             JsonUnmappedMemberHandling.Disallow;
     });
@@ -60,9 +119,10 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Addis Eats API",
         Version = "v1",
@@ -73,11 +133,33 @@ builder.Services.AddSwaggerGen(options =>
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
 
     if (File.Exists(xmlPath))
-    {
         options.IncludeXmlComments(xmlPath);
-    }
+
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter a valid access token."
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
 });
-builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
 builder.Services.AddScoped<IMenuService, MenuService>();
@@ -96,13 +178,10 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// 1. Outermost: catches exceptions from all downstream middleware.
+// Exception handling must wrap the downstream request pipeline.
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// 2. Assign the correlation ID before downstream logging begins.
 app.UseMiddleware<CorrelationIdMiddleware>();
-
-// 3. Measures the complete downstream request and final response.
 app.UseMiddleware<RequestTimingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -111,25 +190,16 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// 4. Select the endpoint before endpoint-aware middleware.
 app.UseRouting();
 
-// 5. CORS must run after routing and before authorization.
 app.UseCors("frontend");
 
-// Existing Day 58 query validation middleware.
 app.UseMiddleware<QueryParameterValidationMiddleware>();
 
-// Future Day 63: register AddRateLimiter before enabling this.
-// app.UseRateLimiter();
-
-// Future Day 61: register authentication services first.
-// app.UseAuthentication();
-
-// Future Day 62:
+// Authentication must run after routing and before authorization.
+app.UseAuthentication();
 app.UseAuthorization();
 
-// Consistent ProblemDetails response for unmatched routes.
 app.UseStatusCodePages(async statusContext =>
 {
     var context = statusContext.HttpContext;
@@ -145,8 +215,7 @@ app.UseStatusCodePages(async statusContext =>
     }
 });
 
-// Day 59 demonstration branch.
-// /admin is handled here and does not continue to MVC controllers.
+// The /admin branch retains its existing API-key middleware.
 app.Map("/admin", admin =>
 {
     admin.UseMiddleware<ApiKeyMiddleware>();
@@ -158,9 +227,6 @@ app.Map("/admin", admin =>
     });
 });
 
-// Controllers are the final endpoint execution stage.
 app.MapControllers();
 
 app.Run();
-
-

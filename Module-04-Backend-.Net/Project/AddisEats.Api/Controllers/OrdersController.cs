@@ -3,6 +3,7 @@ using AddisEats.Api.Errors;
 using AddisEats.Api.Models;
 using AddisEats.Api.Models.Dtos;
 using AddisEats.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AddisEats.Api.Controllers;
@@ -14,6 +15,8 @@ namespace AddisEats.Api.Controllers;
 [Tags("Orders")]
 [Route("api/v1/orders")]
 [Produces("application/json")]
+[Authorize]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _orders;
@@ -106,4 +109,5 @@ public class OrdersController : ControllerBase
         return NoContent();
     }
 }
+
 
