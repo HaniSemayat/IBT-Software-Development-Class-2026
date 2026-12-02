@@ -19,3 +19,13 @@ These eight exercises document the authorization work performed against the Addi
 | View payment details | No | Own only | Own restaurant | No |
 
 The matrix distinguishes role-level access from resource ownership. A role alone cannot prove that a particular customer owns a particular order.
+
+## Exercise 2 — Controller-level authorization
+
+**Task:** Protect controllers by default and explicitly mark public browse endpoints.
+
+- Protected controllers use `[Authorize]`.
+- Public restaurant list, restaurant details, and menu browsing actions use `[AllowAnonymous]`.
+- Authentication endpoints are explicitly anonymous because users must be able to register and log in before receiving a token.
+
+This makes public access intentional rather than an accidental result of a missing attribute.
