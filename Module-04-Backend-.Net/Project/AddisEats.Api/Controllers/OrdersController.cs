@@ -1,3 +1,4 @@
+using AddisEats.Api.Authorization.Operations;
 using AddisEats.Api.Common;
 using AddisEats.Api.Errors;
 using AddisEats.Api.Models;
@@ -8,106 +9,149 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AddisEats.Api.Controllers;
 
-/// <summary>
-/// Creates, retrieves, and updates customer orders.
-/// </summary>
 [ApiController]
 [Tags("Orders")]
 [Route("api/v1/orders")]
 [Produces("application/json")]
 [Authorize]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _orders;
+    private readonly IAuthorizationService _authorization;
 
-    public OrdersController(IOrderService orders)
+    public OrdersController(
+        IOrderService orders,
+        IAuthorizationService authorization)
     {
         _orders = orders;
+        _authorization = authorization;
     }
 
-    /// <summary>Retrieves one order by its identifier.</summary>
-    /// <param name="id">Positive order identifier.</param>
-    /// <response code="200">The requested order was found.</response>
-    /// <response code="404">No order exists with that identifier.</response>
     [HttpGet("{id:int:min(1)}")]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public ActionResult<OrderDto> GetOne(int id)
+    public async Task<ActionResult<OrderDto>> GetOne(int id)
     {
         var result = _orders.GetById(id);
-
         if (!result.IsSuccess)
             return ApiProblems.Result(HttpContext, result.Error!);
 
-        return Ok(result.Value!.ToDto());
+        var order = result.Value!;
+        var allowed = await _authorization.AuthorizeAsync(
+            User, order, OrderOperations.Read);
+
+        if (!allowed.Succeeded)
+            return Forbid();
+
+        return Ok(order.ToDto());
     }
 
-    /// <summary>Creates a new customer order.</summary>
-    /// <param name="request">Customer details and requested menu items.</param>
-    /// <response code="201">The order was created and its representation is returned.</response>
-    /// <response code="400">The request contains invalid fields.</response>
-    /// <response code="404">The restaurant or a requested menu item was not found.</response>
-    /// <response code="409">The restaurant is closed or the customer has too many open orders.</response>
-    /// <response code="422">A requested menu item does not belong to the selected restaurant.</response>
     [HttpPost]
+    [Authorize(Roles = "Customer")]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public ActionResult<OrderDto> Create(
-        [FromBody] CreateOrderRequest request)
+    public ActionResult<OrderDto> Create([FromBody] CreateOrderRequest request)
     {
-        var result = _orders.Place(request);
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out var customerId))
+            return Forbid();
 
+        var phone = User.FindFirst("phone")?.Value;
+        if (string.IsNullOrWhiteSpace(phone))
+            return Forbid();
+
+        var result = _orders.Place(request, customerId, phone);
         if (!result.IsSuccess)
             return ApiProblems.Result(HttpContext, result.Error!);
 
         var order = result.Value!;
-
         return CreatedAtAction(
-            nameof(GetOne),
-            new { id = order.Id },
-            order.ToDto());
+            nameof(GetOne), new { id = order.Id }, order.ToDto());
     }
 
-    /// <summary>Changes the status of an existing order.</summary>
-    /// <param name="id">Positive order identifier.</param>
-    /// <param name="request">The requested new order status.</param>
-    /// <response code="204">The order status was updated successfully.</response>
-    /// <response code="400">The requested status is invalid.</response>
-    /// <response code="404">The order does not exist.</response>
-    /// <response code="409">The requested change conflicts with the current order state.</response>
     [HttpPatch("{id:int:min(1)}/status")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult UpdateStatus(
-        int id,
-        [FromBody] UpdateOrderStatusRequest request)
+    public async Task<IActionResult> UpdateStatus(
+        int id, [FromBody] UpdateOrderStatusRequest request)
     {
+        var orderResult = _orders.GetById(id);
+        if (!orderResult.IsSuccess)
+            return ApiProblems.Result(HttpContext, orderResult.Error!);
+
+        var allowed = await _authorization.AuthorizeAsync(
+            User, orderResult.Value!, OrderOperations.UpdateStatus);
+
+        if (!allowed.Succeeded)
+            return Forbid();
+
         if (!Enum.TryParse<OrderStatus>(
-                request.Status,
-                ignoreCase: false,
-                out var status))
+            request.Status, ignoreCase: false, out var status))
         {
             return ApiProblems.Result(
-                HttpContext,
-                400,
-                "VALIDATION_FAILED",
-                "Invalid order status",
-                "Choose a supported order status.");
+                HttpContext, 400, "VALIDATION_FAILED",
+                "Invalid order status", "Choose a supported order status.");
         }
 
         var result = _orders.UpdateStatus(id, status);
-
         if (!result.IsSuccess)
             return ApiProblems.Result(HttpContext, result.Error!);
 
         return NoContent();
     }
+
+    [HttpPost("{id:int:min(1)}/cancel")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var orderResult = _orders.GetById(id);
+        if (!orderResult.IsSuccess)
+            return ApiProblems.Result(HttpContext, orderResult.Error!);
+
+        var allowed = await _authorization.AuthorizeAsync(
+            User, orderResult.Value!, OrderOperations.Cancel);
+
+        if (!allowed.Succeeded)
+            return Forbid();
+
+        var result = _orders.UpdateStatus(id, OrderStatus.Cancelled);
+        if (!result.IsSuccess)
+            return ApiProblems.Result(HttpContext, result.Error!);
+
+        return NoContent();
+    }
+
+    [HttpGet("{id:int:min(1)}/payment")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPaymentDetails(int id)
+    {
+        var orderResult = _orders.GetById(id);
+        if (!orderResult.IsSuccess)
+            return ApiProblems.Result(HttpContext, orderResult.Error!);
+
+        var allowed = await _authorization.AuthorizeAsync(
+            User, orderResult.Value!, OrderOperations.ViewPaymentDetails);
+
+        if (!allowed.Succeeded)
+            return Forbid();
+
+        var order = orderResult.Value!;
+
+        // Demo response only: no payment provider is integrated yet.
+        return Ok(new
+        {
+            orderId = order.Id,
+            totalEtb = order.TotalEtb,
+            paymentIntegration = "NotIntegrated"
+        });
+    }
 }
-
-

@@ -43,7 +43,7 @@ public sealed class AuthService
         _jwt = jwtOptions.Value;
 
         SeedUser("Demo Customer", "0911234567", "Customer@123", "Customer");
-        SeedUser("Demo Restaurant", "0911234568", "Restaurant@123", "Restaurant");
+        SeedUser("Demo Restaurant", "0911234568", "Restaurant@123", "Restaurant", isVerified: true);
         SeedUser("Demo Courier", "0911234569", "Courier@123", "Courier");
     }
 
@@ -162,14 +162,16 @@ public sealed class AuthService
         string fullName,
         string phoneNumber,
         string password,
-        string role)
+        string role,
+        bool isVerified = false)
     {
         var user = new User
         {
             Id = _nextUserId++,
             FullName = fullName,
             PhoneNumber = phoneNumber,
-            Role = role
+            Role = role,
+            IsVerified = isVerified
         };
 
         user.PasswordHash = _passwordHasher.HashPassword(user, password);
@@ -181,7 +183,7 @@ public sealed class AuthService
         var now = DateTime.UtcNow;
         var accessExpires = now.AddMinutes(_jwt.AccessTokenMinutes);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
@@ -189,8 +191,14 @@ public sealed class AuthService
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),
                 ClaimValueTypes.Integer64),
             new Claim(JwtRegisteredClaimNames.Name, user.FullName),
-            new Claim("role", user.Role)
+            new Claim("role", user.Role),
+            new Claim("phone", user.PhoneNumber)
         };
+
+        if (user.IsVerified)
+        {
+            claims.Add(new Claim("verified", "true"));
+        }
 
         var key = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(_jwt.SigningKey));

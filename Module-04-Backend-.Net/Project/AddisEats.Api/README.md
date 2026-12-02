@@ -699,3 +699,36 @@ The application uses `appsettings.json` to configure category levels:
 ### Implementation note
 
 The current application uses in-memory data stores. It does not claim to have a production database or payment gateway integration.
+
+## Day 62 — Authorization and Protected Routes
+
+### 401 versus 403
+
+- **401 Unauthorized:** the request has no valid authenticated identity (missing, invalid, or expired token).
+- **403 Forbidden:** the caller is authenticated but lacks permission. Authorization failures use `Forbid()`, not `Unauthorized()`.
+- A missing order is returned as 404 before resource authorization. This avoids disclosing whether an inaccessible order exists.
+
+### Permission matrix
+
+| Operation | Anonymous | Customer | Restaurant | Courier |
+|---|---|---|---|---|
+| Browse restaurants and menus | Yes | Yes | Yes | Yes |
+| Place an order | No | Yes | No | No |
+| Read an order | No | Own only | Own restaurant | Assigned only |
+| Cancel an order | No | Own only | Own restaurant | No |
+| Update order status | No | No | Own restaurant | Assigned only |
+| Create/edit menu items | No | No | Own restaurant, verified | No |
+| View payment details | No | Own only | Own restaurant | No |
+
+### Authorization implementation
+
+- Controller-level `[Authorize]` protects API controllers by default.
+- Public authentication and restaurant/menu browsing actions use explicit `[AllowAnonymous]`.
+- The fallback policy requires an authenticated user unless an endpoint explicitly opts out.
+- Menu writes require the Restaurant role, the `VerifiedRestaurant` policy (`verified=true`), and ownership of the target restaurant.
+- Order resource authorization uses separate customer, restaurant, and courier handlers. Multiple handlers can satisfy the same operation requirement when one of their independent rules succeeds.
+- Order operations include Read, Cancel, UpdateStatus, and ViewPaymentDetails.
+
+### Demo limitations
+
+The current stores are in-memory demonstration stores. Payment details are a placeholder and no payment provider is integrated. Replace demo data and identity storage before production deployment.

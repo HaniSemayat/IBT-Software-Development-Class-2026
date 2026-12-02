@@ -1,4 +1,4 @@
-﻿using AddisEats.Api.Models;
+using AddisEats.Api.Models;
 
 namespace AddisEats.Api.Data;
 
@@ -10,6 +10,8 @@ public static class OrderStore
         {
             Id = 1,
             RestaurantId = 1,
+            CustomerId = 1,
+            CourierId = 3,
             Area = "Bole",
             Phone = "0911000999",
             Items = new List<OrderLine>

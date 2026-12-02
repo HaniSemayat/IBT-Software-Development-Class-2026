@@ -1,4 +1,4 @@
-﻿using AddisEats.Api.Common;
+using AddisEats.Api.Common;
 using AddisEats.Api.Data;
 using AddisEats.Api.Models;
 using AddisEats.Api.Models.Dtos;
@@ -37,7 +37,7 @@ public class OrderService : IOrderService
         return Result<Order>.Ok(order);
     }
 
-    public Result<Order> Place(CreateOrderRequest request)
+    public Result<Order> Place(CreateOrderRequest request, int customerId, string authenticatedPhone)
     {
         var restaurantResult = _restaurants.GetById(request.RestaurantId);
 
@@ -76,7 +76,7 @@ public class OrderService : IOrderService
         };
 
         var openOrderCount = OrderStore.Orders.Count(order =>
-            order.Phone == request.Phone &&
+            order.Phone == authenticatedPhone &&
             openStatuses.Contains(order.Status));
 
         if (openOrderCount >= 5)
@@ -150,8 +150,9 @@ public class OrderService : IOrderService
                 : OrderStore.Orders.Max(o => o.Id) + 1,
 
             RestaurantId = restaurant.Id,
+            CustomerId = customerId,
             Area = request.Area,
-            Phone = request.Phone,
+            Phone = authenticatedPhone,
             Items = orderLines,
             SubtotalEtb = subtotal,
             DeliveryFeeEtb = deliveryFee,

@@ -1,0 +1,109 @@
+@baseUrl = http://localhost:5087
+
+### Public restaurant browsing – should return 200
+GET {{baseUrl}}/api/v1/restaurants
+
+### Public restaurant menu – should return 200
+GET {{baseUrl}}/api/v1/restaurants/1/menu
+
+### Anonymous order access – should return 401
+GET {{baseUrl}}/api/v1/orders/1
+
+### Customer login
+# @name customerLogin
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "phoneNumber": "0911234567",
+  "password": "Customer@123"
+}
+
+### Restaurant owner login
+# @name restaurantLogin
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "phoneNumber": "0911234568",
+  "password": "Restaurant@123"
+}
+
+### Courier login
+# @name courierLogin
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "phoneNumber": "0911234569",
+  "password": "Courier@123"
+}
+
+### Customer reads seeded order – should return 200
+GET {{baseUrl}}/api/v1/orders/1
+Authorization: Bearer {{customerLogin.response.body.accessToken}}
+
+### Customer attempts to update status – should return 403
+PATCH {{baseUrl}}/api/v1/orders/1/status
+Authorization: Bearer {{customerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "status": "Preparing"
+}
+
+### Restaurant owner reads restaurant order – should return 200
+GET {{baseUrl}}/api/v1/orders/1
+Authorization: Bearer {{restaurantLogin.response.body.accessToken}}
+
+### Restaurant owner creates menu item – should return 201
+POST {{baseUrl}}/api/v1/restaurants/1/menu
+Authorization: Bearer {{restaurantLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "HTTP Test Item",
+  "description": "Created through the Day 62 HTTP test file",
+  "priceEtb": 125,
+  "category": "Test",
+  "isAvailable": true
+}
+
+### Restaurant owner attempts to edit another restaurant – should return 403
+POST {{baseUrl}}/api/v1/restaurants/2/menu
+Authorization: Bearer {{restaurantLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Unauthorized Test Item",
+  "description": "This should be rejected",
+  "priceEtb": 100,
+  "category": "Test",
+  "isAvailable": true
+}
+
+### Customer attempts to create menu item – should return 403
+POST {{baseUrl}}/api/v1/restaurants/1/menu
+Authorization: Bearer {{customerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Unauthorized Customer Item",
+  "description": "This should be rejected",
+  "priceEtb": 100,
+  "category": "Test",
+  "isAvailable": true
+}
+
+### Courier reads assigned seeded order – should return 200
+GET {{baseUrl}}/api/v1/orders/1
+Authorization: Bearer {{courierLogin.response.body.accessToken}}
+
+### Assigned courier updates order status – should return 204
+PATCH {{baseUrl}}/api/v1/orders/1/status
+Authorization: Bearer {{courierLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "status": "Preparing"
+}

@@ -1,3 +1,4 @@
+using AddisEats.Api.Authorization.Handlers;
 using AddisEats.Api.Errors;
 using AddisEats.Api.Filters;
 using AddisEats.Api.Middleware;
@@ -66,7 +67,28 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy =
+        new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .Build();
+
+    options.AddPolicy("VerifiedRestaurant", policy =>
+    {
+        policy.RequireRole("Restaurant");
+        policy.RequireClaim("verified", "true");
+    });
+});
+
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
+    OrderOwnerHandler>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
+    RestaurantOrderAuthorizationHandler>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
+    CourierOrderAuthorizationHandler>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
+    RestaurantAuthorizationHandler>();
 
 // MVC controllers and the global audit action filter.
 builder.Services.AddScoped<AuditActionFilter>();

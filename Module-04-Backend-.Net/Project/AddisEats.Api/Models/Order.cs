@@ -1,4 +1,4 @@
-﻿namespace AddisEats.Api.Models;
+namespace AddisEats.Api.Models;
 
 public enum OrderStatus
 {
@@ -19,6 +19,8 @@ public record OrderLine(
 
 public class Order
 {
+    public int CustomerId { get; set; }
+    public int? CourierId { get; set; }
     public int Id { get; set; }
 
     public int RestaurantId { get; set; }

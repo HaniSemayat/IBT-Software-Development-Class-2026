@@ -1,4 +1,4 @@
-﻿using AddisEats.Api.Models;
+using AddisEats.Api.Models;
 
 namespace AddisEats.Api.Data;
 
@@ -6,7 +6,7 @@ public static class RestaurantStore
 {
     public static readonly List<Restaurant> Restaurants = new()
     {
-        new() { Id = 1, Name = "Habesha Kitchen", Area = "Bole", DeliveryFeeEtb = 45, OwnerPhone = "0911000001", CommissionRate = 0.10m },
+        new() { Id = 1, Name = "Habesha Kitchen", Area = "Bole", DeliveryFeeEtb = 45, OwnerPhone = "0911234568", CommissionRate = 0.10m },
         new() { Id = 2, Name = "Bole Bistro", Area = "Bole", DeliveryFeeEtb = 50, OwnerPhone = "0911000002", CommissionRate = 0.12m },
         new() { Id = 3, Name = "Addis Garden", Area = "Bole", DeliveryFeeEtb = 40, OwnerPhone = "0911000003", CommissionRate = 0.10m },
         new() { Id = 4, Name = "Mama's Injera", Area = "Bole", DeliveryFeeEtb = 35, OwnerPhone = "0911000004", CommissionRate = 0.08m, IsOpen = false },
