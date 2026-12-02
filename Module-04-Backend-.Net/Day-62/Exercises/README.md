@@ -59,3 +59,13 @@ The handler compares the authenticated user's `sub` claim with `Order.CustomerId
 The controller loads the order first, then calls `AuthorizeAsync`. A customer reading their own order succeeds; a different customer attempting to read it receives **403 Forbidden**.
 
 **Cross-account verification:** the Day 62 smoke tests confirmed that a customer cannot read another customer's order.
+
+## Exercise 6 — Restaurant order handler
+
+**Task:** Add a second handler so a restaurant can read orders placed with it.
+
+`RestaurantOrderAuthorizationHandler` checks the order's `RestaurantId` against the restaurant owned by the authenticated phone claim. It handles the restaurant's permitted order operations independently of customer ownership.
+
+ASP.NET Core evaluates all registered handlers for the requirement. A successful customer-owner handler or restaurant-owner handler can satisfy the read requirement; one handler does not cancel the other's successful result.
+
+**Verification:** the restaurant owner successfully read an order belonging to their restaurant, while customer ownership checks continued to work.
