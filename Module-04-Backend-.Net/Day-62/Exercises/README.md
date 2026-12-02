@@ -49,3 +49,13 @@ Menu write actions require the Restaurant role and also apply the `VerifiedResta
 A valid Courier token is authenticated but does not have the Restaurant role, so the expected result is **403 Forbidden**, not 401.
 
 **Verification:** the courier menu-write request is included in the Day 62 HTTP authorization checks.
+
+## Exercise 5 — OrderOwnerHandler
+
+**Task:** Implement and register `OrderOwnerHandler`, then use `IAuthorizationService` in the order read action.
+
+The handler compares the authenticated user's `sub` claim with `Order.CustomerId`. It grants the customer the applicable order operations only when the customer owns that order.
+
+The controller loads the order first, then calls `AuthorizeAsync`. A customer reading their own order succeeds; a different customer attempting to read it receives **403 Forbidden**.
+
+**Cross-account verification:** the Day 62 smoke tests confirmed that a customer cannot read another customer's order.
