@@ -69,3 +69,16 @@ The controller loads the order first, then calls `AuthorizeAsync`. A customer re
 ASP.NET Core evaluates all registered handlers for the requirement. A successful customer-owner handler or restaurant-owner handler can satisfy the read requirement; one handler does not cancel the other's successful result.
 
 **Verification:** the restaurant owner successfully read an order belonging to their restaurant, while customer ownership checks continued to work.
+
+## Exercise 7 — VerifiedRestaurant policy
+
+**Task:** Combine a role and a claim in one named policy.
+
+The `VerifiedRestaurant` policy requires:
+
+- Role: `Restaurant`
+- Claim: `verified=true`
+
+Both requirements must succeed. A role attribute alone checks role membership; it cannot express the additional verified claim as an AND condition in one role list. A policy makes the combined rule explicit.
+
+Menu write actions also check that the authenticated restaurant owns the target restaurant resource.
