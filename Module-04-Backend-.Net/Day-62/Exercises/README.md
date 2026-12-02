@@ -29,3 +29,13 @@ The matrix distinguishes role-level access from resource ownership. A role alone
 - Authentication endpoints are explicitly anonymous because users must be able to register and log in before receiving a token.
 
 This makes public access intentional rather than an accidental result of a missing attribute.
+
+## Exercise 3 — Fallback policy
+
+**Task:** Require an authenticated user by default.
+
+The API configures a `FallbackPolicy` using `RequireAuthenticatedUser()`. Explicit `[AllowAnonymous]` actions remain accessible without a token.
+
+The intended anonymous endpoints are registration, login, refresh/logout where applicable, restaurant browsing, and menu browsing. Other endpoints—including diagnostics unless explicitly marked public—remain protected.
+
+**Expected behavior:** anonymous requests to protected routes return 401; explicitly public routes continue to work.
