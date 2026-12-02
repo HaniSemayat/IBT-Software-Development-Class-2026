@@ -82,3 +82,14 @@ The `VerifiedRestaurant` policy requires:
 Both requirements must succeed. A role attribute alone checks role membership; it cannot express the additional verified claim as an AND condition in one role list. A policy makes the combined rule explicit.
 
 Menu write actions also check that the authenticated restaurant owns the target restaurant resource.
+
+## Exercise 8 — Swagger 401 and 403 responses
+
+**Task:** Document authentication and authorization failures on affected endpoints.
+
+Protected endpoints declare the relevant `ProducesResponseType` values so Swagger documents:
+
+- **401** when the request is unauthenticated.
+- **403** when the authenticated caller lacks permission.
+
+The API build succeeds with the authorization response metadata in place. The Swagger document should be checked at `/swagger/v1/swagger.json` and the UI at `/swagger` while the API is running.
