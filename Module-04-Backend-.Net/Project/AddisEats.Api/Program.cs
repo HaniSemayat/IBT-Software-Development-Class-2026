@@ -9,14 +9,24 @@ using AddisEats.Api.Services.Auth;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Limit incoming request bodies to 2 MB and hide server information.
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+    options.Limits.MaxRequestBodySize = 2 * 1024 * 1024;
+});
+
+// Validate JWT configuration at startup.
 builder.Services
     .AddOptions<JwtOptions>()
     .BindConfiguration(JwtOptions.SectionName)
@@ -30,11 +40,11 @@ builder.Services
         "JWT configuration is incomplete or invalid.")
     .ValidateOnStart();
 
-// Password hashing and the in-memory authentication service.
+// Password hashing and authentication service.
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<AuthService>();
 
-// JWT authentication and authorization.
+// JWT authentication.
 var jwtOptions = builder.Configuration
     .GetSection(JwtOptions.SectionName)
     .Get<JwtOptions>() ?? new JwtOptions();
@@ -52,21 +62,18 @@ builder.Services
         {
             ValidateIssuer = true,
             ValidIssuer = jwtOptions.Issuer,
-
             ValidateAudience = true,
             ValidAudience = jwtOptions.Audience,
-
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(jwtOptions.ClockSkewSeconds),
-
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = signingKey,
-
             NameClaimType = "name",
             RoleClaimType = "role"
         };
     });
 
+// Authorization policies.
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy =
@@ -90,7 +97,53 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHand
 builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
     RestaurantAuthorizationHandler>();
 
-// MVC controllers and the global audit action filter.
+// Rate limiting: 5 authentication requests and 10 order requests per minute.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.OnRejected = (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers["Retry-After"] = "60";
+        return ValueTask.CompletedTask;
+    };
+
+    options.AddPolicy("auth", httpContext =>
+    {
+        var key = httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            key,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
+    });
+
+    options.AddPolicy("orders", httpContext =>
+    {
+        // Authentication runs before the rate limiter in the pipeline.
+        var key = httpContext.User.FindFirst("sub")?.Value
+            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            key,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
+    });
+});
+
+// MVC controllers and global audit filter.
 builder.Services.AddScoped<AuditActionFilter>();
 
 builder.Services
@@ -109,6 +162,7 @@ builder.Services
         options.JsonSerializerOptions.Converters.Add(
             new JsonStringEnumConverter());
 
+        // Reject unexpected request properties instead of silently accepting them.
         options.JsonSerializerOptions.UnmappedMemberHandling =
             JsonUnmappedMemberHandling.Disallow;
     });
@@ -183,28 +237,44 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+// Application services.
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+
+// CORS origins are supplied through configuration.
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? Array.Empty<string>();
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("frontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
-            .AllowAnyHeader()
-            .AllowAnyMethod();
+            .WithOrigins(allowedOrigins)
+            .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+            .WithHeaders("Authorization", "Content-Type");
     });
 });
 
 var app = builder.Build();
 
-// Exception handling must wrap the downstream request pipeline.
+// Exception handling wraps the downstream request pipeline.
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+// Add security headers to API responses.
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<RequestTimingMiddleware>();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
@@ -218,8 +288,10 @@ app.UseCors("frontend");
 
 app.UseMiddleware<QueryParameterValidationMiddleware>();
 
-// Authentication must run after routing and before authorization.
+// Authentication must run before rate limiting so order requests can be
+// partitioned by the authenticated subject claim.
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.UseStatusCodePages(async statusContext =>
@@ -237,7 +309,7 @@ app.UseStatusCodePages(async statusContext =>
     }
 });
 
-// The /admin branch retains its existing API-key middleware.
+// Existing admin API-key branch.
 app.Map("/admin", admin =>
 {
     admin.UseMiddleware<ApiKeyMiddleware>();

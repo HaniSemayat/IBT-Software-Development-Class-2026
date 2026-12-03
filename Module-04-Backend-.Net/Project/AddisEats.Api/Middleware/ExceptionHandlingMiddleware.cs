@@ -1,4 +1,4 @@
-﻿using AddisEats.Api.Errors;
+using AddisEats.Api.Errors;
 
 namespace AddisEats.Api.Middleware;
 
@@ -37,6 +37,11 @@ public sealed class ExceptionHandlingMiddleware
 
             var (status, code, title, detail) = exception switch
             {
+                Microsoft.AspNetCore.Server.Kestrel.Core.BadHttpRequestException ex
+                    when ex.StatusCode == StatusCodes.Status413PayloadTooLarge =>
+                    (413, "PAYLOAD_TOO_LARGE", "Payload too large",
+                        "The request body exceeds the maximum allowed size."),
+
                 ArgumentException =>
                     (400, "BAD_ARGUMENT", "Invalid argument",
                         "The supplied argument is invalid."),

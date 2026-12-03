@@ -1,4 +1,4 @@
-using AddisEats.Api.Authorization.Operations;
+﻿using AddisEats.Api.Authorization.Operations;
 using AddisEats.Api.Common;
 using AddisEats.Api.Errors;
 using AddisEats.Api.Models;
@@ -6,6 +6,7 @@ using AddisEats.Api.Models.Dtos;
 using AddisEats.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AddisEats.Api.Controllers;
 
@@ -16,6 +17,7 @@ namespace AddisEats.Api.Controllers;
 [Authorize]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+[EnableRateLimiting("orders")]
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _orders;

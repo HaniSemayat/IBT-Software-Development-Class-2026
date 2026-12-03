@@ -8,6 +8,7 @@ public class RestaurantQuery
         ErrorMessage = "Area must contain between 2 and 60 characters.")]
     public string? Area { get; set; }
 
+    [MaxLength(10, ErrorMessage = "You can filter by at most 10 areas.")]
     public List<string> Areas { get; set; } = new();
 
     [Range(typeof(decimal), "0", "1000000",
@@ -26,3 +27,4 @@ public class RestaurantQuery
         ErrorMessage = "Sort value is too long.")]
     public string? Sort { get; set; }
 }
+

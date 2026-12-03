@@ -1,7 +1,8 @@
-using AddisEats.Api.Models.Dtos.Auth;
+﻿using AddisEats.Api.Models.Dtos.Auth;
 using AddisEats.Api.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AddisEats.Api.Controllers;
 
@@ -9,6 +10,7 @@ namespace AddisEats.Api.Controllers;
 [ApiController]
 [Route("api/v1/auth")]
 [Produces("application/json")]
+[EnableRateLimiting("auth")]
 public sealed class AuthController : ControllerBase
 {
     private readonly AuthService _auth;
@@ -88,3 +90,4 @@ public sealed class AuthController : ControllerBase
         return NoContent();
     }
 }
+

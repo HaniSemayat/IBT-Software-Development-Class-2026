@@ -265,3 +265,46 @@ Content-Type: application/json
 {
   "refreshToken": "{{refreshToken}}"
 }
+
+### DAY 63 SECURITY TESTS
+
+### Registration overposting - role must be rejected with 400
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Role Probe",
+  "phoneNumber": "0911234571",
+  "password": "StrongPass@123",
+  "role": "Restaurant"
+}
+
+### Order overposting - server-controlled properties must be rejected with 400
+POST {{host}}/api/v1/orders
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "area": "Bole",
+  "phone": "0911234567",
+  "items": [
+    { "menuItemId": 1, "qty": 1 }
+  ],
+  "customerId": 999,
+  "totalEtb": 1,
+  "isPaid": true
+}
+
+### Restaurant pagination - page size must be capped at 100
+GET {{host}}/api/v1/restaurants?limit=1000
+
+### CORS preflight - expected to allow the configured development origin
+OPTIONS {{host}}/api/v1/restaurants
+Origin: http://localhost:5173
+Access-Control-Request-Method: GET
+Access-Control-Request-Headers: authorization,content-type
+
+### Protected order endpoint without a token - expected 401
+GET {{host}}/api/v1/orders/1
+Accept: application/json

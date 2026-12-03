@@ -53,6 +53,7 @@ public class CreateOrderRequest : IValidatableObject
     /// <example>[{"menuItemId":1,"qty":2}]</example>
     [Required(ErrorMessage = "An order must contain at least one item.")]
     [MinLength(1, ErrorMessage = "An order must contain at least one item.")]
+    [MaxLength(50, ErrorMessage = "An order cannot contain more than 50 different items.")]
     public List<OrderLineRequest> Items { get; set; } = new();
 
     /// <summary>Optional delivery instructions, up to 300 characters.</summary>
@@ -103,4 +104,5 @@ public class UpdateOrderStatusRequest
         ErrorMessage = "Choose a supported order status.")]
     public string Status { get; set; } = "";
 }
+
 

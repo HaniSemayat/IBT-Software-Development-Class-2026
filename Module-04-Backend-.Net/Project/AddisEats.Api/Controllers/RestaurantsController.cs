@@ -61,7 +61,7 @@ public class RestaurantsController : ControllerBase
                 "Sort must be name, -name, deliveryFeeEtb, or -deliveryFeeEtb.");
         }
 
-        query.Limit = Math.Min(query.Limit, 100);
+        query.Limit = Math.Clamp(query.Limit, 1, 100);
         var data = _restaurants.Search(query).Select(r => r.ToDto()).ToList();
 
         return Ok(new PagedResult<RestaurantDto>(
@@ -161,4 +161,5 @@ public class RestaurantsController : ControllerBase
         return Ok(result.Value);
     }
 }
+
 
