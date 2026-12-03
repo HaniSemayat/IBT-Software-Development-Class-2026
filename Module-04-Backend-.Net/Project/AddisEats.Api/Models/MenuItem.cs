@@ -11,4 +11,10 @@ public record MenuItem(
     [property: EtbAmount] decimal PriceEtb,
     string Category,
     bool IsAvailable
-);
+)
+{
+    public string? PhotoStoredName { get; init; }
+    public string? PhotoOriginalName { get; init; }
+    public string? PhotoCaption { get; init; }
+}
+

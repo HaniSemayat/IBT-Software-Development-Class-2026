@@ -1,4 +1,4 @@
-namespace AddisEats.Api.Models;
+﻿namespace AddisEats.Api.Models;
 
 public enum OrderStatus
 {
@@ -44,4 +44,9 @@ public class Order
     public string? Notes { get; set; }
 
     public OrderStatus Status { get; set; } = OrderStatus.Placed;
+
+    public string? ConfirmationPhotoStoredName { get; set; }
+    public string? ConfirmationPhotoOriginalName { get; set; }
+    public string? ConfirmationPhotoCaption { get; set; }
 }
+

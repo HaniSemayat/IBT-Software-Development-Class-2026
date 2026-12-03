@@ -308,3 +308,47 @@ Access-Control-Request-Headers: authorization,content-type
 ### Protected order endpoint without a token - expected 401
 GET {{host}}/api/v1/orders/1
 Accept: application/json
+
+### DAY 64 - MENU PHOTO UPLOAD
+# Log in as the seeded verified restaurant user.
+# REST Client multipart syntax:
+# @filePath = C:\path\to\your\image.jpg
+POST {{host}}/api/v1/restaurants/1/menu/1/photo
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=Day64Boundary
+
+--Day64Boundary
+Content-Disposition: form-data; name="Caption"
+
+Special Firfir menu photo
+--Day64Boundary
+Content-Disposition: form-data; name="File"; filename="menu.jpg"
+Content-Type: image/jpeg
+
+< C:\path\to\your\image.jpg
+--Day64Boundary--
+
+### DAY 64 - PUBLIC MENU PHOTO READ
+GET {{host}}/api/v1/restaurants/1/menu/1/photo
+
+### DAY 64 - COURIER CONFIRMATION PHOTO UPLOAD
+# Log in as seeded courier: 0911234569 / Courier@123.
+# Seed order 1 is assigned to courier ID 3.
+POST {{host}}/api/v1/orders/1/confirmation-photo
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=Day64Boundary
+
+--Day64Boundary
+Content-Disposition: form-data; name="Caption"
+
+Delivery confirmation
+--Day64Boundary
+Content-Disposition: form-data; name="File"; filename="confirmation.jpg"
+Content-Type: image/jpeg
+
+< C:\path\to\your\image.jpg
+--Day64Boundary--
+
+### DAY 64 - PRIVATE CONFIRMATION PHOTO READ
+GET {{host}}/api/v1/orders/1/confirmation-photo
+Authorization: Bearer {{accessToken}}

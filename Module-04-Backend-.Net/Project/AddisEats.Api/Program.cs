@@ -1,4 +1,4 @@
-using AddisEats.Api.Authorization.Handlers;
+﻿using AddisEats.Api.Authorization.Handlers;
 using AddisEats.Api.Errors;
 using AddisEats.Api.Filters;
 using AddisEats.Api.Middleware;
@@ -6,6 +6,7 @@ using AddisEats.Api.Models;
 using AddisEats.Api.Models.Auth;
 using AddisEats.Api.Services;
 using AddisEats.Api.Services.Auth;
+using AddisEats.Api.Services.Uploads;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -241,6 +242,7 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 
 // CORS origins are supplied through configuration.
 var allowedOrigins = builder.Configuration
@@ -324,3 +326,5 @@ app.Map("/admin", admin =>
 app.MapControllers();
 
 app.Run();
+
+
