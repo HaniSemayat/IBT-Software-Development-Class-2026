@@ -29,23 +29,23 @@ Built using ASP.NET Core Web API and .NET 8.
 ```text
 AddisEats.Api/
 +-- Controllers/
-¦   +-- RestaurantsController.cs
-¦   +-- OrdersController.cs
+ï¿½   +-- RestaurantsController.cs
+ï¿½   +-- OrdersController.cs
 +-- Data/
-¦   +-- RestaurantStore.cs
-¦   +-- MenuStore.cs
-¦   +-- OrderStore.cs
+ï¿½   +-- RestaurantStore.cs
+ï¿½   +-- MenuStore.cs
+ï¿½   +-- OrderStore.cs
 +-- Models/
-¦   +-- Restaurant.cs
-¦   +-- MenuItem.cs
-¦   +-- Order.cs
-¦   +-- Queries/
-¦   ¦   +-- RestaurantQuery.cs
-¦   +-- Dtos/
-¦       +-- RestaurantDto.cs
-¦       +-- OrderDto.cs
-¦       +-- PagedResult.cs
-¦       +-- MappingExtensions.cs
+ï¿½   +-- Restaurant.cs
+ï¿½   +-- MenuItem.cs
+ï¿½   +-- Order.cs
+ï¿½   +-- Queries/
+ï¿½   ï¿½   +-- RestaurantQuery.cs
+ï¿½   +-- Dtos/
+ï¿½       +-- RestaurantDto.cs
+ï¿½       +-- OrderDto.cs
+ï¿½       +-- PagedResult.cs
+ï¿½       +-- MappingExtensions.cs
 +-- Services/
 +-- Program.cs
 +-- AddisEats.Api.http
@@ -700,7 +700,7 @@ The application uses `appsettings.json` to configure category levels:
 
 The current application uses in-memory data stores. It does not claim to have a production database or payment gateway integration.
 
-## Day 62 — Authorization and Protected Routes
+## Day 62 ï¿½ Authorization and Protected Routes
 
 ### 401 versus 403
 
@@ -732,3 +732,79 @@ The current application uses in-memory data stores. It does not claim to have a 
 ### Demo limitations
 
 The current stores are in-memory demonstration stores. Payment details are a placeholder and no payment provider is integrated. Replace demo data and identity storage before production deployment.
+
+---
+
+# Day 65 - Email and Notifications
+
+## Architecture
+
+The capstone separates order events from notification delivery.
+
+1. `OrderService` validates and stores an order.
+2. It publishes an `OrderPlaced` event to an in-memory event queue.
+3. The order endpoint returns `201 Created` without waiting for message delivery.
+4. A separate Development-only processor handles queued events.
+5. `NotificationDispatcher` selects compatible registered channels.
+
+The order service has no dependency on email or SMS delivery.
+
+## Email contracts and templates
+
+- `EmailMessage` contains recipient, subject, HTML body, and plain-text body.
+- `IEmailSender.SendAsync` returns `Result<string>`.
+- `FileEmailSender` writes `.eml` files to a private local outbox.
+- HTML and plain-text templates are stored separately under `Notifications/Templates`.
+- HTML substitutions are encoded before insertion.
+- Subject values are cleaned to prevent header injection.
+
+## Development safety
+
+This implementation is file-based only. It does not connect to SMTP, an email API, or an SMS gateway.
+
+Development email recipients must use `example.com`. Generated email and SMS outboxes are stored under the local application data directory and are excluded from Git.
+
+Sanitized sample messages are committed under `docs/day-65/`.
+
+## Notification channels
+
+The API registers file-based email and SMS implementations through `INotificationChannel`. The dispatcher receives all registered implementations through dependency injection and checks `CanHandle` before delivery.
+
+## Formatting
+
+- ETB amounts use two decimal places and the `ETB` suffix.
+- UTC timestamps are converted to Addis Ababa local time.
+- Order references use `AE-` followed by a four-digit order ID.
+
+## Retry and failure handling
+
+Transient timeouts, HTTP 429, and HTTP 503 failures are eligible for exponential retry. Permanent failures are not retried. Delivery stops after five attempts, and permanent or exhausted failures are recorded in the development dead-letter store.
+
+Each logical notification receives an idempotency key.
+
+## Current event coverage
+
+| Event | Customer | Restaurant | Courier |
+|---|---|---|---|
+| Order placed | Email | Email | ï¿½ |
+| Order accepted | Not implemented | ï¿½ | ï¿½ |
+| Order rejected | Not implemented | ï¿½ | ï¿½ |
+| Courier assigned | Not implemented | ï¿½ | Not implemented |
+| Out for delivery | Not implemented | ï¿½ | ï¿½ |
+| Delivered | Not implemented | Not implemented | ï¿½ |
+| Order cancelled | Not implemented | Not implemented | Not implemented |
+| Payment failed | Not implemented | ï¿½ | ï¿½ |
+
+Only `OrderPlaced` is currently raised by the capstone. The other rows are planned notification behavior, not implemented events.
+
+## Development processing
+
+In the Development environment, process pending order events with:
+
+`POST /api/v1/dev/notifications/process`
+
+The endpoint is available in Swagger during Development and returns 404 outside the Development environment. It is a manual demonstration mechanism, not a background worker. It is a manual demonstration mechanism, not a background worker. Background jobs are deferred to Day 68.
+
+## Current limitations
+
+The project still uses in-memory order, event, preference, and dead-letter stores. Events and preferences are not durable across application restarts. Notification preferences are modeled separately; persistent preference enforcement, quiet-hour scheduling, and production provider integration remain future work.

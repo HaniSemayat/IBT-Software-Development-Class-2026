@@ -1,0 +1,14 @@
+﻿To: customer-1001@example.com
+Subject: Your Addis Eats order is confirmed
+Content-Type: multipart/alternative
+
+---- TEXT ----
+Your Addis Eats order is confirmed.
+Reference: AE-0001
+Total: 405.00 ETB
+Placed: 09:30, 7 December 2026
+
+---- HTML ----
+<h1>Your Addis Eats order is confirmed</h1>
+<p>Reference: <strong>AE-0001</strong></p>
+<p>Total: <strong>405.00 ETB</strong></p>

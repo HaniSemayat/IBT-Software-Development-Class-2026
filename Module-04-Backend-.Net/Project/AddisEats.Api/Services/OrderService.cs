@@ -1,7 +1,8 @@
-using AddisEats.Api.Common;
+﻿using AddisEats.Api.Common;
 using AddisEats.Api.Data;
 using AddisEats.Api.Models;
 using AddisEats.Api.Models.Dtos;
+using AddisEats.Api.Notifications;
 using System.ComponentModel.DataAnnotations;
 
 namespace AddisEats.Api.Services;
@@ -11,15 +12,18 @@ public class OrderService : IOrderService
     private readonly IRestaurantService _restaurants;
     private readonly IMenuService _menu;
     private readonly ILogger<OrderService> _logger;
+    private readonly IOrderEventQueue _events;
 
     public OrderService(
         IRestaurantService restaurants,
         IMenuService menu,
-        ILogger<OrderService> logger)
+        ILogger<OrderService> logger,
+        IOrderEventQueue events)
     {
         _restaurants = restaurants;
         _menu = menu;
         _logger = logger;
+        _events = events;
     }
 
     public Result<Order> GetById(int id)
@@ -165,6 +169,9 @@ public class OrderService : IOrderService
 
         OrderStore.Orders.Add(order);
 
+        // Publish a fact only. Notification delivery is handled outside this service.
+        _events.Publish(new OrderPlaced(order.Id, DateTime.UtcNow));
+
         _logger.LogInformation(
             "Order {OrderId} placed for {TotalEtb} ETB in {Area}.",
             order.Id,
@@ -228,3 +235,4 @@ public class OrderService : IOrderService
         }
     }
 }
+

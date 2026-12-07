@@ -220,3 +220,7 @@ __marimo__/
 # .NET build output
 **/bin/
 **/obj/
+
+# Day 65 - private development notification outboxes
+AddisEats/email-outbox/
+AddisEats/sms-outbox/

@@ -1,0 +1,7 @@
+﻿Your Addis Eats order is confirmed.
+
+Reference: {{reference}}
+Total: {{total}}
+Placed: {{time}}
+
+Thank you for ordering with Addis Eats.

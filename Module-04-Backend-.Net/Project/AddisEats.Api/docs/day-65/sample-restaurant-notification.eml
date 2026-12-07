@@ -1,0 +1,13 @@
+﻿To: restaurant-1001@example.com
+Subject: A new Addis Eats order has been placed
+Content-Type: multipart/alternative
+
+---- TEXT ----
+A new Addis Eats order has been placed.
+Reference: AE-0001
+Total: 405.00 ETB
+
+---- HTML ----
+<h1>A new Addis Eats order has been placed</h1>
+<p>Reference: <strong>AE-0001</strong></p>
+<p>Total: <strong>405.00 ETB</strong></p>

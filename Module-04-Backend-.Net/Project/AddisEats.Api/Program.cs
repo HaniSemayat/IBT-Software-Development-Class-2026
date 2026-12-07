@@ -3,6 +3,7 @@ using AddisEats.Api.Errors;
 using AddisEats.Api.Filters;
 using AddisEats.Api.Middleware;
 using AddisEats.Api.Models;
+using AddisEats.Api.Notifications;
 using AddisEats.Api.Models.Auth;
 using AddisEats.Api.Services;
 using AddisEats.Api.Services.Auth;
@@ -242,6 +243,15 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+
+// Day 65: development-only file-based notifications.
+builder.Services.AddSingleton<IOrderEventQueue, OrderEventQueue>();
+builder.Services.AddSingleton<IEmailSender, FileEmailSender>();
+builder.Services.AddSingleton<INotificationChannel, FileEmailChannel>();
+builder.Services.AddSingleton<INotificationChannel, FileSmsChannel>();
+builder.Services.AddSingleton<NotificationDispatcher>();
+builder.Services.AddSingleton<NotificationTemplateRenderer>();
+builder.Services.AddSingleton<OrderNotificationProcessor>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 
 // CORS origins are supplied through configuration.
@@ -326,5 +336,6 @@ app.Map("/admin", admin =>
 app.MapControllers();
 
 app.Run();
+
 
 
