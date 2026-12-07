@@ -1,4 +1,4 @@
-﻿using AddisEats.Api.Authorization.Handlers;
+using AddisEats.Api.Authorization.Handlers;
 using AddisEats.Api.Errors;
 using AddisEats.Api.Filters;
 using AddisEats.Api.Middleware;
@@ -60,7 +60,21 @@ builder.Services
     {
         options.MapInboundClaims = false;
 
-        options.TokenValidationParameters = new TokenValidationParameters
+                    options.Events ??= new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents();
+            options.Events.OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var requestPath = context.HttpContext.Request.Path;
+
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    requestPath.StartsWithSegments("/hubs"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            };
+options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidIssuer = jwtOptions.Issuer,
@@ -270,6 +284,8 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddSignalR();
+
 var app = builder.Build();
 
 // Exception handling wraps the downstream request pipeline.
@@ -334,8 +350,6 @@ app.Map("/admin", admin =>
 });
 
 app.MapControllers();
+app.MapHub<AddisEats.Api.Hubs.OrderHub>("/hubs/orders");
 
 app.Run();
-
-
-

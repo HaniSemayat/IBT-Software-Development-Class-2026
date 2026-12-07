@@ -808,3 +808,28 @@ The endpoint is available in Swagger during Development and returns 404 outside 
 ## Current limitations
 
 The project still uses in-memory order, event, preference, and dead-letter stores. Events and preferences are not durable across application restarts. Notification preferences are modeled separately; persistent preference enforcement, quiet-hour scheduling, and production provider integration remain future work.
+
+## Day 66 - WebSockets and Real-Time Order Updates
+
+The Addis Eats API now includes a SignalR-based real-time order status notification design.
+
+### Backend implementation
+
+- Secured SignalR `OrderHub` at `/hubs/orders`.
+- JWT authentication for hub connections.
+- Order-specific groups using `order-{orderId}`.
+- Authorization before a customer or permitted user joins an order group.
+- Status-change notifications containing only the order ID and status.
+- Best-effort real-time broadcasting from the order service.
+
+### Client integration
+
+See `docs/day-66/react-live-order-status.md` for the React SignalR client guide, automatic reconnection, group rejoining, and HTTP refetch strategy.
+
+### Reliability
+
+The database and normal HTTP API remain the source of truth. SignalR is a best-effort notification channel. Email and SMS notifications remain separate.
+
+### Scaling
+
+A multi-instance deployment requires a SignalR backplane such as Redis or Azure SignalR Service.

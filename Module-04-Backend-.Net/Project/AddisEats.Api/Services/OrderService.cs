@@ -1,4 +1,6 @@
-﻿using AddisEats.Api.Common;
+using Microsoft.AspNetCore.SignalR;
+using AddisEats.Api.Hubs;
+using AddisEats.Api.Common;
 using AddisEats.Api.Data;
 using AddisEats.Api.Models;
 using AddisEats.Api.Models.Dtos;
@@ -13,17 +15,19 @@ public class OrderService : IOrderService
     private readonly IMenuService _menu;
     private readonly ILogger<OrderService> _logger;
     private readonly IOrderEventQueue _events;
+    private readonly IHubContext<OrderHub> _hub;
 
     public OrderService(
         IRestaurantService restaurants,
         IMenuService menu,
         ILogger<OrderService> logger,
-        IOrderEventQueue events)
+        IOrderEventQueue events, IHubContext<OrderHub> hub)
     {
         _restaurants = restaurants;
         _menu = menu;
         _logger = logger;
         _events = events;
+        _hub = hub;
     }
 
     public Result<Order> GetById(int id)
@@ -209,6 +213,7 @@ public class OrderService : IOrderService
         }
 
         order.Status = status;
+        _ = BroadcastOrderStatusAsync(order.Id, order.Status.ToString());
 
         _logger.LogInformation(
             "Order {OrderId} status changed to {OrderStatus}.",
@@ -234,5 +239,23 @@ public class OrderService : IOrderService
                 "Server-owned pricing data failed validation.");
         }
     }
-}
 
+    private async Task BroadcastOrderStatusAsync(int orderId, string status)
+    {
+        try
+        {
+            await _hub.Clients
+                .Group(OrderHubEvents.GroupName(orderId))
+                .SendAsync(
+                    OrderHubEvents.StatusChanged,
+                    new OrderStatusChangedDto(orderId, status));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Could not broadcast status update for order {OrderId}.",
+                orderId);
+        }
+    }
+}

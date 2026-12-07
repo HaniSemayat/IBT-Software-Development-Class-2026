@@ -74,3 +74,33 @@ The Development CORS allowlist contains `http://localhost:5173`. Replace or supp
 - Demo seed accounts and passwords are for local learning only.
 - The payment endpoint is a demonstration response; no payment provider is connected.
 - Production deployment requires persistent storage, secret management, HTTPS configuration, monitoring, and further security testing.
+
+## Real-Time Order Updates
+
+The order SignalR hub is authenticated and exposed at `/hubs/orders`.
+
+### Authorization
+
+- Hub connections require an authenticated user.
+- The `Watch(orderId)` method loads the requested order.
+- The caller must pass the existing `OrderOperations.Read` resource authorization check before joining the order group.
+- Never trust a client-provided order ID as proof of ownership.
+- Group membership must not be granted before authorization succeeds.
+
+### Token handling
+
+Browser SignalR clients may supply a JWT through the `access_token` query parameter because browser WebSocket APIs do not support arbitrary authorization headers in the same way as ordinary HTTP clients.
+
+The API accepts this token only for requests under `/hubs`. Production deployments must use HTTPS and must avoid logging access tokens or complete query strings.
+
+### Data minimization
+
+Real-time status messages contain only the order ID and status. Do not broadcast customer details, addresses, phone numbers, payment information, secrets, or access tokens.
+
+### Reliability
+
+SignalR delivery is best-effort and may be missed during disconnection. Clients must retrieve the latest order through the authenticated HTTP API after reconnecting. The database remains the source of truth.
+
+### Deployment
+
+Multiple application instances require a SignalR backplane, such as Redis, or a managed Azure SignalR Service configuration. In-memory group management alone is not sufficient for multi-instance deployments.
