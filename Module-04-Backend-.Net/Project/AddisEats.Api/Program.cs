@@ -1,3 +1,4 @@
+﻿using AddisEats.Api.AI;
 using AddisEats.Api.Authorization.Handlers;
 using AddisEats.Api.Errors;
 using AddisEats.Api.Filters;
@@ -258,6 +259,28 @@ builder.Services.AddScoped<IRestaurantService, RestaurantService>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 
+// Day 67: AI complaint classification.
+// AI is disabled unless Ai:Enabled is explicitly set to true.
+builder.Services.AddSingleton<IComplaintEventQueue, ComplaintEventQueue>();
+builder.Services.AddMemoryCache();
+
+builder.Services.AddHttpClient<HostedAiClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+
+builder.Services.AddScoped<IAiClient>(services =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+
+    return configuration.GetValue<bool>("Ai:Enabled")
+        ? services.GetRequiredService<HostedAiClient>()
+        : new FakeAiClient();
+});
+
+builder.Services.AddScoped<ComplaintClassificationService>();
+builder.Services.AddScoped<ComplaintClassificationProcessor>();
+
 // Day 65: development-only file-based notifications.
 builder.Services.AddSingleton<IOrderEventQueue, OrderEventQueue>();
 builder.Services.AddSingleton<IEmailSender, FileEmailSender>();
@@ -353,3 +376,4 @@ app.MapControllers();
 app.MapHub<AddisEats.Api.Hubs.OrderHub>("/hubs/orders");
 
 app.Run();
+

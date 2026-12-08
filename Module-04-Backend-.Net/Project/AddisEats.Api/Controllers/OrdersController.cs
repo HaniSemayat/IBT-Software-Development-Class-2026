@@ -1,4 +1,5 @@
-﻿using AddisEats.Api.Authorization.Operations;
+using AddisEats.Api.AI;
+using AddisEats.Api.Authorization.Operations;
 using AddisEats.Api.Common;
 using AddisEats.Api.Errors;
 using AddisEats.Api.Models;
@@ -22,13 +23,16 @@ public class OrdersController : ControllerBase
 {
     private readonly IOrderService _orders;
     private readonly IAuthorizationService _authorization;
+    private readonly IComplaintEventQueue _complaintEvents;
 
     public OrdersController(
         IOrderService orders,
-        IAuthorizationService authorization)
+        IAuthorizationService authorization,
+        IComplaintEventQueue complaintEvents)
     {
         _orders = orders;
         _authorization = authorization;
+        _complaintEvents = complaintEvents;
     }
 
     [HttpGet("{id:int:min(1)}")]
@@ -156,4 +160,37 @@ public class OrdersController : ControllerBase
             paymentIntegration = "NotIntegrated"
         });
     }
+
+    [HttpPost("{id:int:min(1)}/complaints")]
+    [Authorize(Roles = "Customer")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateComplaint(int id, [FromBody] CreateComplaintRequest request)
+    {
+        var orderResult = _orders.GetById(id);
+        if (!orderResult.IsSuccess)
+            return ApiProblems.Result(HttpContext, orderResult.Error!);
+
+        var order = orderResult.Value!;
+        var allowed = await _authorization.AuthorizeAsync(User, order, OrderOperations.CreateComplaint);
+        if (!allowed.Succeeded)
+            return Forbid();
+
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out var customerId) || customerId <= 0)
+            return Forbid();
+
+        var complaint = ComplaintStore.Add(order.Id, customerId, request.Text.Trim());
+        _complaintEvents.Publish(new ComplaintRaised(complaint.Id));
+
+        return StatusCode(StatusCodes.Status201Created, new
+        {
+            complaint.Id,
+            complaint.OrderId,
+            complaint.Category,
+            complaint.ProcessingStatus,
+            complaint.SupportQueue,
+            complaint.CreatedAtUtc,
+            message = "Your complaint has been received."
+        });
+    }
 }
+

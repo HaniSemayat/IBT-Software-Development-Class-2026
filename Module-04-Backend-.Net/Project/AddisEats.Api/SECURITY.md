@@ -104,3 +104,18 @@ SignalR delivery is best-effort and may be missed during disconnection. Clients 
 ### Deployment
 
 Multiple application instances require a SignalR backplane, such as Redis, or a managed Azure SignalR Service configuration. In-memory group management alone is not sufficient for multi-instance deployments.
+
+## Day 67 - AI Complaint Classification
+
+- AI is disabled by default. Do not enable it until a real provider and credentials are configured.
+- Never commit API keys, tokens, passwords, payment information, or secrets.
+- Store provider credentials using .NET User Secrets during development or secure environment configuration.
+- Complaint access is checked against the associated order.
+- Treat all model output as untrusted input. Validate categories and confidence values.
+- Use Other and the general support queue when classification is unavailable or unusable.
+- Do not log prompts, complaint text, phone numbers, or other personal information.
+- The current phone-number sanitizer targets common Ethiopian mobile formats; it is not a complete PII detector.
+- Prompt injection cannot be completely prevented. Keep secrets out of prompts and limit the model to classification.
+- The current in-memory store and queue are not durable and are not production-ready.
+
+Before production, add durable storage and queues, broader PII detection, access-controlled operational tooling, rate limits, retention controls, and provider-specific security review.

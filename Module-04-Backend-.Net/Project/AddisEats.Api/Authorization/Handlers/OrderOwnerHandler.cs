@@ -23,7 +23,8 @@ public sealed class OrderOwnerHandler
         var permittedOperation =
             requirement.Name == OrderOperations.Read.Name ||
             requirement.Name == OrderOperations.Cancel.Name ||
-            requirement.Name == OrderOperations.ViewPaymentDetails.Name;
+            requirement.Name == OrderOperations.ViewPaymentDetails.Name ||
+            requirement.Name == OrderOperations.CreateComplaint.Name;
 
         if (customerOwnsOrder && permittedOperation)
             context.Succeed(requirement);
@@ -31,3 +32,4 @@ public sealed class OrderOwnerHandler
         return Task.CompletedTask;
     }
 }
+
