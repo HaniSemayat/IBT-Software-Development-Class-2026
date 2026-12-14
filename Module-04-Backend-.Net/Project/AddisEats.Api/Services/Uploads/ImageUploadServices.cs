@@ -13,6 +13,10 @@ public interface IFileStorage
     Task<string> SaveAsync(Stream content, string storedName, CancellationToken ct);
     Task<Stream?> OpenAsync(string storedName, CancellationToken ct);
     Task DeleteAsync(string storedName, CancellationToken ct);
+    Task<int> DeleteOrphansAsync(
+        IReadOnlySet<string> referencedNames,
+        DateTime olderThanUtc,
+        CancellationToken ct);
 }
 
 public sealed class LocalFileStorage : IFileStorage
@@ -99,6 +103,37 @@ public sealed class LocalFileStorage : IFileStorage
             File.Delete(path);
 
         return Task.CompletedTask;
+    }
+
+    public Task<int> DeleteOrphansAsync(
+        IReadOnlySet<string> referencedNames,
+        DateTime olderThanUtc,
+        CancellationToken ct)
+    {
+        var deleted = 0;
+
+        foreach (var path in Directory.EnumerateFiles(_root))
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var storedName = Path.GetFileName(path);
+
+            if (!SafeName.IsMatch(storedName))
+                continue;
+
+            if (referencedNames.Contains(storedName))
+                continue;
+
+            var lastWriteUtc = File.GetLastWriteTimeUtc(path);
+
+            if (lastWriteUtc >= olderThanUtc)
+                continue;
+
+            File.Delete(path);
+            deleted++;
+        }
+
+        return Task.FromResult(deleted);
     }
 }
 
@@ -211,3 +246,4 @@ public sealed class ImageUploadForm
     public IFormFile? File { get; set; }
     public string? Caption { get; set; }
 }
+

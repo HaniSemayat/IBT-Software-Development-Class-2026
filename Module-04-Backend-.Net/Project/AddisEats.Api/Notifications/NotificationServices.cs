@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Threading.Channels;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -43,18 +44,44 @@ public interface IOrderEventQueue
 {
     void Publish(OrderPlaced orderPlaced);
     bool TryDequeue(out OrderPlaced? orderPlaced);
+    IAsyncEnumerable<OrderPlaced> ReadAllAsync(CancellationToken cancellationToken);
 }
 
 public sealed class OrderEventQueue : IOrderEventQueue
 {
-    private readonly ConcurrentQueue<OrderPlaced> _events = new();
+    private readonly Channel<OrderPlaced> _channel;
+    private readonly ILogger<OrderEventQueue> _logger;
 
-    public void Publish(OrderPlaced orderPlaced) => _events.Enqueue(orderPlaced);
+    public OrderEventQueue(ILogger<OrderEventQueue> logger)
+    {
+        _logger = logger;
+
+        _channel = Channel.CreateBounded<OrderPlaced>(
+            new BoundedChannelOptions(1000)
+            {
+                FullMode = BoundedChannelFullMode.Wait,
+                SingleReader = true,
+                SingleWriter = false
+            });
+    }
+
+    public void Publish(OrderPlaced orderPlaced)
+    {
+        if (!_channel.Writer.TryWrite(orderPlaced))
+        {
+            _logger.LogError(
+                "Notification queue is full. OrderId: {OrderId}",
+                orderPlaced.OrderId);
+        }
+    }
 
     public bool TryDequeue(out OrderPlaced? orderPlaced)
-        => _events.TryDequeue(out orderPlaced);
-}
+        => _channel.Reader.TryRead(out orderPlaced);
 
+    public IAsyncEnumerable<OrderPlaced> ReadAllAsync(
+        CancellationToken cancellationToken)
+        => _channel.Reader.ReadAllAsync(cancellationToken);
+}
 public sealed class FileEmailSender : IEmailSender
 {
     private readonly string _outbox;
@@ -381,6 +408,48 @@ public sealed class OrderNotificationProcessor
         _logger = logger;
     }
 
+    public async Task ProcessOrderAsync(
+        OrderPlaced orderEvent,
+        CancellationToken cancellationToken = default)
+    {
+        var order = OrderStore.Orders.FirstOrDefault(
+            item => item.Id == orderEvent.OrderId);
+
+        if (order is null)
+        {
+            _logger.LogWarning(
+                "Notification job references a missing order. OrderId: {OrderId}",
+                orderEvent.OrderId);
+            return;
+        }
+
+        var rendered = await _renderer.RenderOrderConfirmedAsync(
+            order, cancellationToken);
+
+        var customerEmail = new Notification(
+            $"order-placed-{order.Id}-customer-email",
+            "OrderPlaced",
+            $"customer-{order.CustomerId}@example.com",
+            "Your Addis Eats order is confirmed",
+            rendered.Html,
+            rendered.Text);
+
+        await _dispatcher.DispatchAsync(customerEmail, cancellationToken);
+
+        var restaurantEmail = new Notification(
+            $"order-placed-{order.Id}-restaurant-email",
+            "OrderPlaced",
+            $"restaurant-{order.RestaurantId}@example.com",
+            "A new Addis Eats order has been placed",
+            rendered.Html,
+            rendered.Text);
+
+        await _dispatcher.DispatchAsync(restaurantEmail, cancellationToken);
+
+        _logger.LogInformation(
+            "Order notification event processed. OrderId: {OrderId}",
+            order.Id);
+    }
     public async Task<int> ProcessPendingAsync(
         CancellationToken cancellationToken = default)
     {
@@ -428,3 +497,5 @@ public sealed class OrderNotificationProcessor
         return processed;
     }
 }
+
+

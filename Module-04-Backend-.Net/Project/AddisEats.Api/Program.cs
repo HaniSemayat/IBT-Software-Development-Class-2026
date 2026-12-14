@@ -1,4 +1,5 @@
 ﻿using AddisEats.Api.AI;
+using AddisEats.Api.Background;
 using AddisEats.Api.Authorization.Handlers;
 using AddisEats.Api.Errors;
 using AddisEats.Api.Filters;
@@ -288,7 +289,16 @@ builder.Services.AddSingleton<INotificationChannel, FileEmailChannel>();
 builder.Services.AddSingleton<INotificationChannel, FileSmsChannel>();
 builder.Services.AddSingleton<NotificationDispatcher>();
 builder.Services.AddSingleton<NotificationTemplateRenderer>();
-builder.Services.AddSingleton<OrderNotificationProcessor>();
+builder.Services.AddScoped<OrderNotificationProcessor>();
+builder.Services.AddHostedService<NotificationWorker>();
+
+// Day 68: scheduled maintenance jobs.
+builder.Services.AddScoped<OrphanedFileSweeper>();
+builder.Services.AddHostedService<OrphanCleanupWorker>();
+builder.Services.AddHostedService<RestaurantDailyDigestWorker>();
+
+// Day 68: thread-safe concurrency demonstration.
+builder.Services.AddSingleton<RequestCounter>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 
 // CORS origins are supplied through configuration.
@@ -376,4 +386,5 @@ app.MapControllers();
 app.MapHub<AddisEats.Api.Hubs.OrderHub>("/hubs/orders");
 
 app.Run();
+
 
