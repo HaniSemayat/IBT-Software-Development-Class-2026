@@ -2,11 +2,11 @@
 
 ## Objective
 
-Temporarily move CORS after authentication, run the regression suite, record the outcome and restore the correct ordering.
+Temporarily move CORS after authentication, run the regression suite, record the outcome, and restore the original middleware ordering.
 
-## Existing pipeline finding
+## Original Pipeline
 
-The inspected Program.cs currently places:
+The original `Program.cs` middleware order was:
 
 1. Routing
 2. CORS
@@ -15,11 +15,9 @@ The inspected Program.cs currently places:
 5. Rate limiting
 6. Authorization
 
-CORS currently runs before authentication.
-
 ## Experiment
 
-Temporarily move:
+Temporarily moved:
 
 `app.UseCors("frontend");`
 
@@ -27,37 +25,56 @@ to after:
 
 `app.UseAuthentication();`
 
-Run the API and the Day 69 Newman regression suite.
+Restarted the API and ran the CORS preflight request and Day 69 Newman regression suite.
 
-Record:
+## Experiment Results
 
-- Whether preflight OPTIONS requests succeed.
-- Whether browser cross-origin requests receive the expected CORS headers.
-- Whether any regression tests fail.
-- The actual failing request and response, if any.
+**CORS preflight**
 
-## Results
+- Status: `204 No Content`
+- Allow-Origin: `http://localhost:5173`
+- Allow-Methods: `GET,POST,PUT,PATCH,DELETE`
+- Allow-Headers: `Authorization,Content-Type`
 
-**Status: Pending runtime experiment.**
+**Newman regression suite**
 
-Do not claim that the experiment caused a specific failure until it is observed.
+- Requests: 20
+- Failed requests: 0
+- Test scripts: 20
+- Failed test scripts: 0
+- Assertions: 25
+- Failed assertions: 0
+- Duration: 3.3 seconds (approximately)
 
-## Restoration
+**Finding:** The temporary middleware ordering did not cause a failure in the tested preflight request or regression collection. This does not prove that both configurations behave identically for every browser request or authentication/authorization failure.
 
-Restore CORS before authentication.
+## Restoration Results
 
-Expected final relationship:
+Restored the original ordering:
 
 ```csharp
 app.UseRouting();
+
 app.UseCors("frontend");
+
+app.UseMiddleware<QueryParameterValidationMiddleware>();
+
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 ```
 
-Verify the restored order in Program.cs and build the API.
+After restoration:
+
+- CORS preflight returned `204`.
+- Expected CORS headers were present.
+- Newman executed 20 requests and 25 assertions.
+- Failed requests: 0.
+- Failed assertions: 0.
+- Final regression run duration: 3.2 seconds.
 
 ## Conclusion
 
-Complete after recording the actual experiment and restoration results.
+The experiment did not expose a regression in the tested scenarios. The original pipeline was restored, keeping CORS after routing and before authentication and authorization.
+
+The original ordering is retained as the intended configuration so that CORS processing can handle cross-origin requests before authentication and authorization responses are produced.
