@@ -68,7 +68,7 @@ Topics covered:
 
 **Mini-Project:** Addis Eats API — Relational Database Schema Design.
 
-- [Database Schema Design](./Module-05-Databases-PostgreSQL-MongoDB-Neo4j/Day-77/docs/schema-design.md)
+- [Database Schema Design](./Module-05-Databases-PostgreSQL-MongoDB-Neo4j/Day-77/Mini-Project/schema-design.md)
 
 
 ## Technologies & Skills
