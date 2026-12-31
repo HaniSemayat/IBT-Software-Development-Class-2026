@@ -51,6 +51,26 @@ Topics covered:
 - [API Data Contract Documentation](./Module-05-Databases-PostgreSQL-MongoDB-Neo4j/Day-76/Mini-Project/docs/api-standard.md)
 - [Order JSON Schema](./Module-05-Databases-PostgreSQL-MongoDB-Neo4j/Day-76/Mini-Project/schemas/order.schema.json)
 
+
+### Day 77: Database Theory
+
+Topics covered:
+
+- Relational model, relations, tuples, attributes, and keys.
+- Entity, referential, and domain integrity.
+- Database normalization (1NF, 2NF, 3NF, and BCNF).
+- Denormalization and historical data preservation.
+- Entity Relationship Diagrams (ERD) and schema design.
+- ACID properties, transactions, and isolation levels.
+- CAP theorem and distributed database concepts.
+
+**Exercises:** Six completed exercises covering key selection, normalization, many-to-many relationships, ER diagrams, denormalization, and transaction isolation.
+
+**Mini-Project:** Addis Eats API — Relational Database Schema Design.
+
+- [Database Schema Design](./Module-05-Databases-PostgreSQL-MongoDB-Neo4j/Day-77/docs/schema-design.md)
+
+
 ## Technologies & Skills
 
 ### Completed
@@ -74,6 +94,11 @@ Topics covered:
 - Data Modeling
 - JSON Schema
 - Data Serialization and Validation
+- Relational Database Design
+- Database Normalization
+- PostgreSQL
+- SQL and Database Constraints
+- Transactions and ACID
 
 ### Upcoming
 
