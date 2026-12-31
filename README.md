@@ -11,8 +11,8 @@ It contains my assignments, exercises, practical implementations, and projects a
 | Module 01 | Python, OOP & DSA | ✅ Completed |
 | Module 02 | HTML, CSS & JavaScript | ✅ Completed |
 | Module 03 | React & Next.js | ✅ Completed |
-| Module 04 | Backend Development (.NET) | 🔄 In Progress |
-| Module 05 | Databases | ⏳ Not Started |
+| Module 04 | Backend Development (.NET) | ✅ Completed |
+| Module 05 | Databases | 🔄 In Progress |
 | Module 06 | QA Testing | ⏳ Not Started |
 | Module 07 | DevOps & CI/CD | ⏳ Not Started |
 | Module 08 | Software Architecture | ⏳ Not Started |
@@ -20,31 +20,41 @@ It contains my assignments, exercises, practical implementations, and projects a
 
 ## Repository Structure
 
-```text
 IBT-Software-Development-Class-2026/
-│
+|
 ├── Module-01-Python-OOP-DSA/
-│
 ├── Module-02-HTML-CSS-JavaScript/
-│
 ├── Module-03-React-NextJS/
-│
-├── Module-04-Backend-.NET/
-│
-├── Module-05-Databases/
-│
+├── Module-04-Backend-.Net/
+├── Module-05-Databases-PostgreSQL-MongoDB-Neo4j/
 ├── Module-06-QA-Testing/
-│
 ├── Module-07-DevOps-CI-CD/
-│
 ├── Module-08-Software-Architecture/
-│
 └── Module-09-Market-Ready-Sprint/
-```
+
+## Module 05 — Databases
+
+### Day 76: Data Foundations
+
+Topics covered:
+
+- Structured, semi-structured, and unstructured data.
+- JSON, JSON Schema, XML, and CSV.
+- Data serialization and deserialization.
+- Data validation and canonical data representations.
+- API data contracts and database integrity.
+
+**Exercises:** Six completed exercises covering data classification, schema design, JSON validation, CSV repair, XML-to-JSON conversion, and data format conversions.
+
+**Mini-Project:** Addis Eats API — Data Contract Standard.
+
+- [API Data Contract Documentation](./Module-05-Databases-PostgreSQL-MongoDB-Neo4j/Day-76/Mini-Project/docs/api-standard.md)
+- [Order JSON Schema](./Module-05-Databases-PostgreSQL-MongoDB-Neo4j/Day-76/Mini-Project/schemas/order.schema.json)
 
 ## Technologies & Skills
 
 ### Completed
+
 - Python
 - Object-Oriented Programming (OOP)
 - Data Structures & Algorithms (DSA)
@@ -53,18 +63,24 @@ IBT-Software-Development-Class-2026/
 - JavaScript
 - React.js
 - Next.js
-
-### Currently Learning
 - C#
 - .NET / ASP.NET Core
 - RESTful API Development
-- HTTP Fundamentals
 - Authentication & Authorization
 - Backend Architecture
 
+### Currently Learning
+
+- Data Modeling
+- JSON Schema
+- Data Serialization and Validation
+
 ### Upcoming
+
+- PostgreSQL
+- MongoDB
+- Neo4j
 - Database Design & Management
-- SQL
 - Software Quality Assurance & Testing
 - DevOps and CI/CD
 - Software Architecture
