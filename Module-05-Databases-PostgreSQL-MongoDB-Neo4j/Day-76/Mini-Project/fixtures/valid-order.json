@@ -1,0 +1,20 @@
+{
+  "customerPhone": "+251911234567",
+  "area": "Bole",
+  "note": "Please call when you arrive.",
+  "items": [
+    {
+      "sku": "doro-wat",
+      "qty": 2
+    },
+    {
+      "sku": "tibs-special",
+      "qty": 1
+    }
+  ],
+  "deliveryWindow": {
+    "startsAt": "2026-03-14T08:00:00Z",
+    "endsAt": "2026-03-14T10:00:00Z",
+    "instructions": "Call before delivery."
+  }
+}
